@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tienda Ani - Punto de Venta</title>
+  <script src="tailwindcss.js"></script>
+  <script src="zxing.min.js"></script>
+  <style>
+    * {
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #f0f7ff;
+      font-family: system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input {
+      user-select: text;
+    }
+    button, label {
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .card-pastel { background-color: #ffffff; border: 1px solid #dbeafe; }
+    .btn-pastel { background-color: #bfdbfe; color: #1e3a8a; }
+    .btn-pastel:active { background-color: #93c5fd; transform: scale(0.97); }
+    .tab-active { background-color: #0284c7; color: #ffffff; }
+    .tab-inactive { background-color: #e0f2fe; color: #0369a1; }
+    .cam-btn-active { background-color: #0284c7; color: #ffffff; }
+    .cam-btn-inactive { background-color: #e0f2fe; color: #0369a1; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.08); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+    .mic-listening { animation: pulse-ring 1.5s infinite; }
+    .scan-line {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      height: 2px;
+      background: rgba(2, 132, 199, 0.9);
+      box-shadow: 0 0 8px rgba(2, 132, 199, 0.95);
+      top: 50%;
+    }
+    .mirror-video {
+      transform: scaleX(-1);
+    }
+  </style>
+</head>
+<body class="p-2.5 sm:p-5 text-slate-700">
+
+  <!-- ========================================================= -->
+  <!-- PANTALLA DE ACCESO VENDEDOR (PRIMERA PÁGINA AL ABRIR)     -->
+  <!-- ========================================================= -->
+  <div id="sellerLockOverlay" class="min-h-[90vh] flex items-center justify-center p-3">
+    <div class="card-pastel rounded-3xl p-6 sm:p-8 shadow-md max-w-sm w-full text-center border-2 border-sky-200">
+      <img id="loginLogoImg" src="logo.jpg" alt="Logo Tienda Ani"
+        onerror="if(!this.dataset.triedPng){this.dataset.triedPng='1';this.src='logo.png';}else{this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23e0f2fe%22/><text x=%2250%22 y=%2262%22 font-size=%2245%22 text-anchor=%22middle%22>🧺</text></svg>';}"
+        class="w-24 h-24 rounded-2xl object-cover border-2 border-sky-200 shadow-sm mx-auto mb-3 bg-sky-50">
+      
+      <h1 class="text-2xl font-black text-sky-950 tracking-tight">TIENDA ANI</h1>
+      <p class="text-xs font-semibold text-sky-600 mb-4">Acceso Vendedor • Ingresa tu PIN de 4 números</p>
+
+      <div class="flex justify-center gap-3 mb-2">
+        <div id="sellerDot0" class="w-4 h-4 rounded-full border-2 border-sky-400 bg-white transition"></div>
+        <div id="sellerDot1" class="w-4 h-4 rounded-full border-2 border-sky-400 bg-white transition"></div>
+        <div id="sellerDot2" class="w-4 h-4 rounded-full border-2 border-sky-400 bg-white transition"></div>
+        <div id="sellerDot3" class="w-4 h-4 rounded-full border-2 border-sky-400 bg-white transition"></div>
+      </div>
+      <p id="sellerPinError" class="text-xs font-bold text-rose-500 h-4 mb-2"></p>
+
+      <div class="grid grid-cols-3 gap-2.5 max-w-[250px] mx-auto">
+        <button type="button" onclick="pressSellerDigit('1')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">1</button>
+        <button type="button" onclick="pressSellerDigit('2')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">2</button>
+        <button type="button" onclick="pressSellerDigit('3')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">3</button>
+        <button type="button" onclick="pressSellerDigit('4')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">4</button>
+        <button type="button" onclick="pressSellerDigit('5')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">5</button>
+        <button type="button" onclick="pressSellerDigit('6')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">6</button>
+        <button type="button" onclick="pressSellerDigit('7')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">7</button>
+        <button type="button" onclick="pressSellerDigit('8')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">8</button>
+        <button type="button" onclick="pressSellerDigit('9')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">9</button>
+        <button type="button" onclick="clearSellerPin()" class="py-4 rounded-xl bg-sky-100 active:bg-sky-200 text-sky-800 font-bold text-xs">Borrar</button>
+        <button type="button" onclick="pressSellerDigit('0')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">0</button>
+        <button type="button" onclick="backspaceSellerPin()" class="py-4 rounded-xl bg-sky-100 active:bg-sky-200 text-sky-800 font-bold text-sm">⌫</button>
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-sky-100 flex flex-col items-center gap-2">
+        <button type="button" onclick="changeSellerPin()" class="btn-pastel px-4 py-2.5 rounded-xl font-bold text-xs transition">
+          🔑 Cambiar PIN de Acceso
+        </button>
+        <p class="text-[11px] text-slate-400">PIN inicial: <b>0000</b> • <span id="dbStatusBadge" class="text-sky-600 font-semibold">Conectando DB...</span></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- APLICACIÓN PRINCIPAL                                      -->
+  <!-- ========================================================= -->
+  <div id="mainAppContainer" class="hidden max-w-5xl mx-auto">
+    
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR -->
+    <div class="flex flex-wrap justify-between items-center gap-3 mb-3 card-pastel p-3 rounded-2xl shadow-sm">
+      <div class="flex items-center gap-2.5">
+        <img id="storeLogoImg" src="logo.jpg" alt="Logo Tienda Ani" 
+          onerror="if(!this.dataset.triedPng){this.dataset.triedPng='1';this.src='logo.png';}else{this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23e0f2fe%22/><text x=%2250%22 y=%2262%22 font-size=%2245%22 text-anchor=%22middle%22>🧺</text></svg>';}"
+          class="w-12 h-12 rounded-xl object-cover border border-sky-200 shadow-sm bg-sky-50">
+        <div>
+          <h1 class="text-lg sm:text-xl font-black text-sky-950 tracking-tight leading-none">TIENDA ANI</h1>
+          <span class="text-[11px] font-semibold text-sky-600">POS SQLite Offline</span>
+        </div>
+      </div>
+
+      <div class="flex gap-1.5 w-full sm:w-auto justify-between sm:justify-center">
+        <button type="button" id="tabPosBtn" onclick="switchTab('pos')" class="flex-1 sm:flex-none tab-active px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm transition">
+          🛒 Caja
+        </button>
+        <button type="button" id="tabInvBtn" onclick="switchTab('inv')" class="flex-1 sm:flex-none tab-inactive px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm transition">
+          📦 Inventario
+        </button>
+        <button type="button" id="tabRepBtn" onclick="switchTab('rep')" class="flex-1 sm:flex-none tab-inactive px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm transition">
+          🔒 Corte / Mes
+        </button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-end">
+        <button type="button" onclick="exportBackup()" class="btn-pastel px-3 py-2.5 rounded-xl font-semibold text-xs transition">
+          ⬇ Respaldar
+        </button>
+        <label class="cursor-pointer bg-sky-100 active:bg-sky-200 text-sky-900 px-3 py-2.5 rounded-xl font-semibold text-xs transition">
+          ⬆ Restaurar
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)">
+        </label>
+        <button type="button" onclick="changeSellerPin()" class="bg-sky-100 active:bg-sky-200 text-sky-900 px-3 py-2.5 rounded-xl font-bold text-xs transition">
+          🔑 PIN
+        </button>
+        <button type="button" onclick="lockSellerScreen()" class="bg-sky-200/80 active:bg-sky-300 text-sky-950 px-3 py-2.5 rounded-xl font-bold text-xs transition">
+          🔒 Salir
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VISTA 1: CAJA DE COBRO                     -->
+    <!-- ========================================== -->
+    <div id="viewPos" class="space-y-4">
+
+      <div class="card-pastel rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-sky-300 bg-gradient-to-r from-sky-50 via-white to-sky-100/70 flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div class="text-center sm:text-left">
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-sky-200/70 text-sky-900 text-[11px] font-bold uppercase tracking-wider">
+            Total a Cobrar
+          </span>
+          <div id="totalDisplay" class="text-5xl sm:text-6xl font-black text-sky-950 tracking-tight leading-none mt-1">
+            $0.00
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 w-full sm:w-auto">
+          <button type="button" onclick="clearCart()" class="flex-1 sm:flex-none px-4 py-4 rounded-xl bg-sky-100 active:bg-sky-200 text-sky-800 font-bold text-sm transition">
+            Limpiar
+          </button>
+          <button type="button" onclick="checkout()" class="flex-[2] sm:flex-none px-6 py-4 rounded-xl bg-sky-600 active:bg-sky-700 text-white font-extrabold text-lg shadow-md transition">
+            ✓ Cobrar
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <div class="lg:col-span-7 space-y-4">
+          
+          <!-- ESCÁNER DUAL A COLOR FLUIDO -->
+          <div class="card-pastel rounded-2xl p-4 shadow-sm">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
+              <div>
+                <h2 class="text-base font-bold text-sky-900">📷 Escáner Dual de Códigos</h2>
+                <p id="scanStatusPos" class="text-xs text-sky-600">Elige cámara trasera, frontal o ambas.</p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="btnTorchPos" onclick="toggleTorch('pos')" class="hidden bg-sky-100 active:bg-sky-200 text-sky-900 px-3.5 py-2.5 rounded-xl font-bold text-xs">
+                  🔦 Luz
+                </button>
+                <button type="button" id="btnToggleCamPos" onclick="toggleScanner('pos')" class="btn-pastel px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition">
+                  Activar Cámara
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 mb-3">
+              <button type="button" id="lensPosBack" onclick="setCameraPreference('pos', 'back')" class="cam-btn-active py-2.5 px-2 rounded-xl font-bold text-xs transition">
+                📷 Trasera
+              </button>
+              <button type="button" id="lensPosFront" onclick="setCameraPreference('pos', 'front')" class="cam-btn-inactive py-2.5 px-2 rounded-xl font-bold text-xs transition">
+                🤳 Frontal
+              </button>
+              <button type="button" id="lensPosBoth" onclick="setCameraPreference('pos', 'both')" class="cam-btn-inactive py-2.5 px-2 rounded-xl font-bold text-xs transition">
+                📷+🤳 Ambas
+              </button>
+            </div>
+
+            <div id="visoresGridPos" class="grid grid-cols-1 gap-2 max-w-md mx-auto">
+              <div id="boxPosBack" class="relative w-full rounded-xl overflow-hidden bg-sky-950/5 border border-sky-200 flex items-center justify-center min-h-[185px]">
+                <video id="videoPosBack" class="w-full h-auto max-h-[205px] hidden" playsinline muted autoplay></video>
+                <span id="placeholderPos" class="text-xs text-sky-500 font-medium px-3 text-center">Toca "Activar Cámara" para escanear</span>
+                <span id="badgePosBack" class="hidden absolute top-2 left-2 bg-sky-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">📷 Trasera</span>
+                <div id="guidePosBack" class="hidden pointer-events-none">
+                  <div class="scan-line"></div>
+                </div>
+              </div>
+
+              <div id="boxPosFront" class="hidden relative w-full rounded-xl overflow-hidden bg-sky-950/5 border border-sky-200 flex items-center justify-center min-h-[185px]">
+                <video id="videoPosFront" class="w-full h-auto max-h-[205px] mirror-video" playsinline muted autoplay></video>
+                <span id="badgePosFront" class="absolute top-2 left-2 bg-sky-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">🤳 Frontal</span>
+                <div class="pointer-events-none">
+                  <div class="scan-line"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="controlsPos" class="hidden mt-3 space-y-2.5 bg-sky-50 p-3 rounded-xl border border-sky-100">
+              <div id="zoomWrapperPos" class="hidden flex items-center gap-3">
+                <span class="text-xs font-bold text-sky-900 whitespace-nowrap">🔍 Zoom:</span>
+                <input type="range" id="zoomSliderPos" min="1" max="3" step="0.1" value="1.5" oninput="applyZoom('pos', this.value)" class="w-full accent-sky-600">
+                <span id="zoomValPos" class="text-xs font-bold text-sky-800 w-8">1.5x</span>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" onclick="forceFrameScan('pos')" class="w-full py-3 rounded-xl bg-sky-600 active:bg-sky-700 text-white font-bold text-xs sm:text-sm shadow-sm">
+                  📸 Enfocar y Leer Ahora
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- MICRÓFONO: BUSCAR EN SQLITE O COBRAR SIN CÓDIGO -->
+          <div class="card-pastel rounded-2xl p-4 shadow-sm border border-sky-200">
+            <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
+              <div>
+                <h2 class="text-base font-bold text-sky-900">🎙️ Voz: Buscar Precio o Cobrar</h2>
+                <p class="text-xs text-slate-500">Di <b>"Coca Cola"</b> (busca precio) o <b>"25 pesos pan"</b> (sin código)</p>
+              </div>
+              <button type="button" id="btnVoicePos" onclick="toggleVoiceInput()" class="bg-sky-500 active:bg-sky-600 text-white px-4 py-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+                <span>🎙️ Dictar</span>
+              </button>
+            </div>
+
+            <div id="voicePanel" class="w-full min-h-[85px] rounded-xl bg-sky-50/90 border-2 border-dashed border-sky-200 p-3 flex flex-col justify-center items-center text-center">
+              <div id="voiceIndicator" class="hidden w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center text-base mb-1.5 mic-listening">
+                🎙️
+              </div>
+              <p id="voiceLiveText" class="text-sm sm:text-base font-semibold text-sky-950">
+                Toca "Dictar" y di el nombre de un producto o su precio...
+              </p>
+              <span id="voiceHint" class="text-[11px] text-sky-600 mt-0.5">Busca en SQLite o suma artículos sin código.</span>
+            </div>
+
+            <div id="voiceMatchesBox" class="hidden mt-2.5 bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+              <div class="flex justify-between items-center mb-1.5">
+                <span class="text-xs font-bold text-sky-900">🔍 Coincidencias encontradas (toca para agregar):</span>
+                <button type="button" onclick="closeVoiceMatches()" class="text-xs font-bold text-sky-600 px-2 py-1">✕ Cerrar</button>
+              </div>
+              <div id="voiceMatchesList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+            </div>
+
+            <form onsubmit="addManualCustomItem(event)" class="mt-2.5 grid grid-cols-12 gap-2">
+              <input type="text" id="customName" placeholder="Nombre sin código" class="col-span-5 p-3 rounded-xl border border-sky-200 bg-sky-50/40 text-xs sm:text-sm focus:outline-none">
+              <input type="number" id="customPrice" step="0.01" min="0" placeholder="$ Precio" required class="col-span-4 p-3 rounded-xl border border-sky-200 bg-sky-50/40 text-xs sm:text-sm focus:outline-none">
+              <button type="submit" class="col-span-3 btn-pastel font-bold rounded-xl p-3 text-xs sm:text-sm">
+                + Sumar
+              </button>
+            </form>
+          </div>
+
+          <!-- BUSCADOR RÁPIDO CON LÍMITE DE 50 FILAS PARA 2,000+ PRODUCTOS -->
+          <div class="card-pastel rounded-2xl p-4 shadow-sm">
+            <div class="flex justify-between items-center mb-2">
+              <h2 class="text-sm font-bold text-sky-900">Buscar en Catálogo Guardado</h2>
+              <span id="quickPosBadge" class="text-[11px] font-semibold text-sky-600"></span>
+            </div>
+            <input type="text" id="quickSearchPos" oninput="debouncedQuickSearch()" placeholder="Escribe nombre o código..." class="w-full p-2.5 mb-2 rounded-xl border border-sky-200 bg-sky-50/50 text-sm focus:outline-none">
+            <div id="quickPosList" class="max-h-48 overflow-y-auto divide-y divide-sky-100"></div>
+          </div>
+
+        </div>
+
+        <!-- COLUMNA DERECHA: LISTA DE COBRO -->
+        <div class="lg:col-span-5 card-pastel rounded-2xl p-4 shadow-sm flex flex-col">
+          <div class="flex justify-between items-center border-b border-sky-100 pb-2.5 mb-2.5">
+            <h2 class="text-base font-bold text-sky-900">Cuenta (<span id="cartCount">0</span> art.)</h2>
+            <span class="text-xs text-sky-600">Toca ✕ para quitar</span>
+          </div>
+
+          <div id="cartList" class="space-y-2.5 overflow-y-auto max-h-[540px] pr-1">
+            <p class="text-sm text-slate-400 text-center py-10">Escanea o dicta un producto...</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VISTA 2: INVENTARIO Y PRECIOS              -->
+    <!-- ========================================== -->
+    <div id="viewInv" class="hidden space-y-4">
+      
+      <div class="card-pastel rounded-2xl p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <h2 class="text-base sm:text-lg font-bold text-sky-900">Registrar o Actualizar Producto</h2>
+          <div class="flex gap-1.5">
+            <button type="button" id="btnTorchInv" onclick="toggleTorch('inv')" class="hidden bg-sky-100 active:bg-sky-200 text-sky-900 px-3.5 py-2.5 rounded-xl font-bold text-xs">
+              🔦 Luz
+            </button>
+            <button type="button" id="btnToggleCamInv" onclick="toggleScanner('inv')" class="btn-pastel px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition">
+              📷 Escanear Código
+            </button>
+          </div>
+        </div>
+
+        <div id="invScannerWrapper" class="hidden mb-4">
+          <div class="grid grid-cols-3 gap-1.5 max-w-md mx-auto mb-2.5">
+            <button type="button" id="lensInvBack" onclick="setCameraPreference('inv', 'back')" class="cam-btn-active py-2.5 px-2 rounded-xl font-bold text-xs transition">
+              📷 Trasera
+            </button>
+            <button type="button" id="lensInvFront" onclick="setCameraPreference('inv', 'front')" class="cam-btn-inactive py-2.5 px-2 rounded-xl font-bold text-xs transition">
+              🤳 Frontal
+            </button>
+            <button type="button" id="lensInvBoth" onclick="setCameraPreference('inv', 'both')" class="cam-btn-inactive py-2.5 px-2 rounded-xl font-bold text-xs transition">
+              📷+🤳 Ambas
+            </button>
+          </div>
+
+          <div id="visoresGridInv" class="grid grid-cols-1 gap-2 max-w-md mx-auto">
+            <div id="boxInvBack" class="relative w-full rounded-xl overflow-hidden bg-sky-950/5 border border-sky-200 flex items-center justify-center min-h-[185px]">
+              <video id="videoInvBack" class="w-full h-auto max-h-[205px]" playsinline muted autoplay></video>
+              <span id="badgeInvBack" class="absolute top-2 left-2 bg-sky-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">📷 Trasera</span>
+              <div class="scan-line"></div>
+            </div>
+            <div id="boxInvFront" class="hidden relative w-full rounded-xl overflow-hidden bg-sky-950/5 border border-sky-200 flex items-center justify-center min-h-[185px]">
+              <video id="videoInvFront" class="w-full h-auto max-h-[205px] mirror-video" playsinline muted autoplay></video>
+              <span id="badgeInvFront" class="absolute top-2 left-2 bg-sky-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">🤳 Frontal</span>
+              <div class="scan-line"></div>
+            </div>
+          </div>
+
+          <div id="controlsInv" class="max-w-md mx-auto mt-2 space-y-2 bg-sky-50 p-2.5 rounded-xl border border-sky-100">
+            <div id="zoomWrapperInv" class="hidden flex items-center gap-2">
+              <span class="text-xs font-bold text-sky-900">🔍 Zoom:</span>
+              <input type="range" id="zoomSliderInv" min="1" max="3" step="0.1" value="1.5" oninput="applyZoom('inv', this.value)" class="w-full accent-sky-600">
+              <span id="zoomValInv" class="text-xs font-bold text-sky-800 w-8">1.5x</span>
+            </div>
+            <button type="button" onclick="forceFrameScan('inv')" class="w-full py-2.5 rounded-xl bg-sky-600 active:bg-sky-700 text-white font-bold text-xs">
+              📸 Enfocar y Capturar Código
+            </button>
+          </div>
+          <p id="scanStatusInv" class="text-xs text-center text-sky-600 mt-1.5">Apunta el código de barras...</p>
+        </div>
+
+        <form id="productForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+          <input type="text" id="prodCode" placeholder="Código de barras" required class="p-3 rounded-xl border border-sky-200 bg-sky-50/50 text-sm focus:outline-none">
+          <input type="text" id="prodName" placeholder="Nombre del producto" required class="p-3 rounded-xl border border-sky-200 bg-sky-50/50 text-sm focus:outline-none">
+          <input type="number" id="prodPrice" step="0.01" min="0" placeholder="Precio ($)" required class="p-3 rounded-xl border border-sky-200 bg-sky-50/50 text-sm focus:outline-none">
+          <button type="submit" class="bg-sky-500 active:bg-sky-600 text-white font-bold rounded-xl p-3.5 text-sm transition">
+            + Guardar Producto
+          </button>
+        </form>
+      </div>
+
+      <!-- TABLA DE INVENTARIO CON PAGINACIÓN LIGERA PARA 2,000+ ARTÍCULOS -->
+      <div class="card-pastel rounded-2xl p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-sky-900">Todos los Productos (<span id="totalProductsCount">0</span>)</h2>
+            <p id="invFilterInfo" class="text-xs text-slate-500">Toca cualquier precio o nombre para editarlo al instante.</p>
+          </div>
+          <input type="text" id="invSearch" oninput="debouncedInvSearch()" placeholder="Filtrar entre tus 2,000+ productos..." class="w-full sm:w-72 p-2.5 rounded-xl border border-sky-200 bg-sky-50/50 text-sm focus:outline-none">
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-sky-100">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-sky-100/70 text-sky-900 text-xs uppercase">
+                <th class="p-3 font-bold">Código</th>
+                <th class="p-3 font-bold">Producto</th>
+                <th class="p-3 font-bold w-32">Precio ($)</th>
+                <th class="p-3 font-bold text-center w-20">Quitar</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody" class="divide-y divide-sky-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="invMoreBanner" class="hidden mt-3 text-center"></div>
+      </div>
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VISTA 3: CORTE DE CAJA (PROTEGIDO POR PIN) -->
+    <!-- ========================================== -->
+    <div id="viewRep" class="hidden space-y-4">
+      
+      <div id="adminLockScreen" class="card-pastel rounded-2xl p-6 sm:p-8 shadow-sm max-w-sm mx-auto text-center border-2 border-sky-200">
+        <div class="w-14 h-14 rounded-2xl bg-sky-100 text-sky-800 flex items-center justify-center text-2xl mx-auto mb-3">
+          🛡️
+        </div>
+        <h2 class="text-lg font-black text-sky-950">Acceso Administrador</h2>
+        <p class="text-xs text-slate-500 mt-1 mb-4">Ingresa el PIN de Administrador de 4 números para ver el corte.</p>
+
+        <div class="flex justify-center gap-3 mb-3">
+          <div id="pinDot0" class="w-4 h-4 rounded-full border-2 border-sky-400 bg-white transition"></div>
+          <div id="pinDot1" class="w-4 h-4 rounded-full border-2 border-sky-400 bg-white transition"></div>
+          <div id="pinDot2" class="w-4 h-4 rounded-full border-2 border-sky-400 bg-white transition"></div>
+          <div id="pinDot3" class="w-4 h-4 rounded-full border-2 border-sky-400 bg-white transition"></div>
+        </div>
+        <p id="pinErrorMsg" class="text-xs font-bold text-rose-500 h-4 mb-2"></p>
+
+        <div class="grid grid-cols-3 gap-2.5 max-w-[240px] mx-auto">
+          <button type="button" onclick="pressPinDigit('1')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">1</button>
+          <button type="button" onclick="pressPinDigit('2')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">2</button>
+          <button type="button" onclick="pressPinDigit('3')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">3</button>
+          <button type="button" onclick="pressPinDigit('4')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">4</button>
+          <button type="button" onclick="pressPinDigit('5')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">5</button>
+          <button type="button" onclick="pressPinDigit('6')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">6</button>
+          <button type="button" onclick="pressPinDigit('7')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">7</button>
+          <button type="button" onclick="pressPinDigit('8')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">8</button>
+          <button type="button" onclick="pressPinDigit('9')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">9</button>
+          <button type="button" onclick="clearPinInput()" class="py-4 rounded-xl bg-sky-100 active:bg-sky-200 text-sky-800 font-bold text-xs">Borrar</button>
+          <button type="button" onclick="pressPinDigit('0')" class="py-4 rounded-xl bg-sky-50 active:bg-sky-200 text-sky-950 font-extrabold text-lg border border-sky-100">0</button>
+          <button type="button" onclick="backspacePinDigit()" class="py-4 rounded-xl bg-sky-100 active:bg-sky-200 text-sky-800 font-bold text-sm">⌫</button>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-4">PIN Admin inicial: <b>1234</b></p>
+      </div>
+
+      <div id="adminUnlockedContent" class="hidden space-y-4">
+        
+        <div class="card-pastel rounded-2xl p-4 shadow-sm flex flex-wrap justify-between items-center gap-2 bg-sky-50/70">
+          <span class="text-xs font-bold text-sky-900">🔓 Panel Administrador</span>
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer bg-white border border-sky-200 active:bg-sky-100 text-sky-900 px-3.5 py-2.5 rounded-xl font-bold text-xs transition">
+              🖼️ Cambiar Logo
+              <input type="file" accept="image/*" class="hidden" onchange="uploadCustomLogo(event)">
+            </label>
+            <button type="button" onclick="changeSellerPin()" class="bg-sky-100 active:bg-sky-200 text-sky-950 px-3.5 py-2.5 rounded-xl font-bold text-xs transition">
+              👤 Cambiar PIN Vendedor
+            </button>
+            <button type="button" onclick="changeAdminPin()" class="bg-sky-200 active:bg-sky-300 text-sky-950 px-3.5 py-2.5 rounded-xl font-bold text-xs transition">
+              🛡️ Cambiar PIN Admin
+            </button>
+            <button type="button" onclick="lockAdminPanel()" class="bg-sky-600 active:bg-sky-700 text-white px-3.5 py-2.5 rounded-xl font-bold text-xs transition">
+              🔒 Bloquear
+            </button>
+          </div>
+        </div>
+
+        <div class="card-pastel rounded-2xl p-4 sm:p-6 shadow-sm border-2 border-sky-200">
+          <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-sky-900">💰 Corte de Caja del Día</h2>
+              <p id="todayDateLabel" class="text-xs text-sky-600 font-medium"></p>
+            </div>
+            <button type="button" onclick="exportDailyCut()" class="btn-pastel px-4 py-3 rounded-xl font-bold text-xs sm:text-sm transition">
+              📄 Descargar Corte
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-4 mb-5">
+            <div class="bg-sky-50 rounded-2xl p-3 sm:p-4 border border-sky-100">
+              <span class="text-[11px] font-bold uppercase text-sky-700 block">Vendido Hoy</span>
+              <div id="dailyTotalSales" class="text-xl sm:text-3xl font-black text-sky-950 mt-1">$0.00</div>
+            </div>
+            <div class="bg-sky-50 rounded-2xl p-3 sm:p-4 border border-sky-100">
+              <span class="text-[11px] font-bold uppercase text-sky-700 block">Clientes</span>
+              <div id="dailyTicketsCount" class="text-xl sm:text-3xl font-black text-sky-950 mt-1">0</div>
+            </div>
+            <div class="bg-sky-50 rounded-2xl p-3 sm:p-4 border border-sky-100">
+              <span class="text-[11px] font-bold uppercase text-sky-700 block">Artículos</span>
+              <div id="dailyItemsCount" class="text-xl sm:text-3xl font-black text-sky-950 mt-1">0</div>
+            </div>
+          </div>
+
+          <h3 class="text-xs font-bold uppercase text-sky-900 mb-2">Historial de Cobros de Hoy</h3>
+          <div id="dailySalesList" class="max-h-56 overflow-y-auto divide-y divide-sky-100 border border-sky-100 rounded-xl bg-white"></div>
+        </div>
+
+        <div class="card-pastel rounded-2xl p-4 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5 mb-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-bold text-sky-900">🏆 Rúbrica Mensual: Más Vendidos</h2>
+              <p class="text-xs text-slate-500">Ranking automático del mes seleccionado.</p>
+            </div>
+            <input type="month" id="monthSelector" onchange="renderReports()" class="p-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-900 font-bold text-sm">
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-sky-100">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-sky-100/70 text-sky-900 text-xs uppercase">
+                  <th class="p-3 font-bold w-12 text-center">#</th>
+                  <th class="p-3 font-bold">Producto</th>
+                  <th class="p-3 font-bold text-center">Cant.</th>
+                  <th class="p-3 font-bold text-right">Total ($)</th>
+                  <th class="p-3 font-bold w-36">Demanda</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyTopBody" class="divide-y divide-sky-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <canvas id="captureCanvas" class="hidden"></canvas>
+
+  <!-- Capa de Base de Datos SQLite -->
+  <script src="db.js"></script>
+
+  <script>
+    // ==========================================
+    // 1. VARIABLES DE ESTADO EN MEMORIA
+    // ==========================================
+    const MAX_RENDER_ROWS = 50; // Máximo de filas visibles por búsqueda para fluidez con 2,000+ productos
+    let invRenderLimit = MAX_RENDER_ROWS;
+    let quickSearchTimer = null;
+    let invSearchTimer = null;
+
+    let catalog = {
+      "75010001": { name: "Producto Ejemplo 1", price: 25.00 },
+      "75010002": { name: "Producto Ejemplo 2", price: 42.50 }
+    };
+    let salesHistory = [];
+    
+    let sellerPin = localStorage.getItem('pos_seller_pin') || "0000";
+    let enteredSellerPin = "";
+
+    let adminPin = localStorage.getItem('pos_admin_pin') || "1234";
+    let enteredPin = "";
+    let isAdminUnlocked = false;
+    
+    let savedLogo = localStorage.getItem('pos_store_logo');
+    let cart = [];
+
+    if (savedLogo) {
+      document.getElementById('storeLogoImg').src = savedLogo;
+      document.getElementById('loginLogoImg').src = savedLogo;
+    }
+
+    function uploadCustomLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = async function() {
+          const canvas = document.createElement('canvas');
+          const size = 160;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          await dbSetConfig('store_logo', dataUrl);
+          document.getElementById('storeLogoImg').src = dataUrl;
+          document.getElementById('loginLogoImg').src = dataUrl;
+          alert('✓ Logo guardado en la base de datos.');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==========================================
+    // 2. SEGURIDAD PIN VENDEDOR
+    // ==========================================
+    function pressSellerDigit(digit) {
+      if (enteredSellerPin.length >= 4) return;
+      enteredSellerPin += digit;
+      document.getElementById('sellerPinError').innerText = '';
+      updateSellerDots();
+
+      if (enteredSellerPin.length === 4) {
+        setTimeout(() => {
+          if (enteredSellerPin === sellerPin) {
+            enteredSellerPin = "";
+            updateSellerDots();
+            document.getElementById('sellerLockOverlay').classList.add('hidden');
+            document.getElementById('mainAppContainer').classList.remove('hidden');
+          } else {
+            document.getElementById('sellerPinError').innerText = 'PIN de vendedor incorrecto.';
+            enteredSellerPin = "";
+            updateSellerDots();
+          }
+        }, 100);
+      }
+    }
+
+    function backspaceSellerPin() {
+      enteredSellerPin = enteredSellerPin.slice(0, -1);
+      updateSellerDots();
+    }
+
+    function clearSellerPin() {
+      enteredSellerPin = "";
+      document.getElementById('sellerPinError').innerText = '';
+      updateSellerDots();
+    }
+
+    function updateSellerDots() {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById('sellerDot' + i);
+        if (i < enteredSellerPin.length) {
+          dot.classList.remove('bg-white');
+          dot.classList.add('bg-sky-600');
+        } else {
+          dot.classList.remove('bg-sky-600');
+          dot.classList.add('bg-white');
+        }
+      }
+    }
+
+    function lockSellerScreen() {
+      stopCamera();
+      lockAdminPanel();
+      clearSellerPin();
+      document.getElementById('mainAppContainer').classList.add('hidden');
+      document.getElementById('sellerLockOverlay').classList.remove('hidden');
+      switchTab('pos');
+    }
+
+    async function changeSellerPin() {
+      const current = prompt("Escribe tu PIN actual de acceso (4 números):");
+      if (current === null) return;
+      if (current !== sellerPin) {
+        alert("❌ El PIN actual no coincide.");
+        return;
+      }
+      const nextPin = prompt("Escribe el NUEVO PIN de acceso (exactamente 4 números):");
+      if (nextPin === null) return;
+      if (!/^\d{4}$/.test(nextPin)) {
+        alert("⚠️ El PIN debe tener exactamente 4 números.");
+        return;
+      }
+      const confirmPin = prompt("Confirma el nuevo PIN de 4 números:");
+      if (nextPin !== confirmPin) {
+        alert("❌ Los números no coincidieron. No se cambió el PIN.");
+        return;
+      }
+      sellerPin = nextPin;
+      await dbSetConfig('seller_pin', sellerPin);
+      alert("✓ PIN de acceso actualizado en la base de datos.");
+    }
+
+    // ==========================================
+    // 3. SEGURIDAD PIN ADMINISTRADOR
+    // ==========================================
+    function pressPinDigit(digit) {
+      if (enteredPin.length >= 4) return;
+      enteredPin += digit;
+      document.getElementById('pinErrorMsg').innerText = '';
+      updatePinDots();
+
+      if (enteredPin.length === 4) {
+        setTimeout(() => {
+          if (enteredPin === adminPin) {
+            isAdminUnlocked = true;
+            enteredPin = "";
+            updatePinDots();
+            document.getElementById('adminLockScreen').classList.add('hidden');
+            document.getElementById('adminUnlockedContent').classList.remove('hidden');
+            renderReports();
+          } else {
+            document.getElementById('pinErrorMsg').innerText = 'PIN de administrador incorrecto.';
+            enteredPin = "";
+            updatePinDots();
+          }
+        }, 100);
+      }
+    }
+
+    function backspacePinDigit() {
+      enteredPin = enteredPin.slice(0, -1);
+      updatePinDots();
+    }
+
+    function clearPinInput() {
+      enteredPin = "";
+      document.getElementById('pinErrorMsg').innerText = '';
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      for (let i = 0; i < 4; i++) {
+        const dot = document.getElementById('pinDot' + i);
+        if (i < enteredPin.length) {
+          dot.classList.remove('bg-white');
+          dot.classList.add('bg-sky-600');
+        } else {
+          dot.classList.remove('bg-sky-600');
+          dot.classList.add('bg-white');
+        }
+      }
+    }
+
+    function lockAdminPanel() {
+      isAdminUnlocked = false;
+      enteredPin = "";
+      updatePinDots();
+      document.getElementById('adminUnlockedContent').classList.add('hidden');
+      document.getElementById('adminLockScreen').classList.remove('hidden');
+    }
+
+    async function changeAdminPin() {
+      const current = prompt("Escribe tu PIN de Administrador actual de 4 números:");
+      if (current === null) return;
+      if (current !== adminPin) {
+        alert("❌ El PIN actual no coincide.");
+        return;
+      }
+      const nextPin = prompt("Escribe el NUEVO PIN de Administrador (exactamente 4 números):");
+      if (nextPin === null) return;
+      if (!/^\d{4}$/.test(nextPin)) {
+        alert("⚠️ El nuevo PIN debe tener exactamente 4 números.");
+        return;
+      }
+      const confirmPin = prompt("Confirma tu nuevo PIN de Administrador:");
+      if (nextPin !== confirmPin) {
+        alert("❌ Los números no coincidieron. No se cambió el PIN.");
+        return;
+      }
+      adminPin = nextPin;
+      await dbSetConfig('admin_pin', adminPin);
+      alert("✓ PIN de administrador actualizado en la base de datos.");
+    }
+
+    // ==========================================
+    // 4. NAVEGACIÓN ENTRE PESTAÑAS
+    // ==========================================
+    function switchTab(tab) {
+      stopCamera();
+
+      if (tab !== 'rep' && isAdminUnlocked) {
+        lockAdminPanel();
+      }
+
+      ['pos', 'inv', 'rep'].forEach(t => {
+        const view = document.getElementById('view' + t.charAt(0).toUpperCase() + t.slice(1));
+        const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn');
+        if (t === tab) {
+          view.classList.remove('hidden');
+          btn.className = 'flex-1 sm:flex-none tab-active px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm transition';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'flex-1 sm:flex-none tab-inactive px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm transition';
+        }
+      });
+
+      if (tab === 'inv') {
+        invRenderLimit = MAX_RENDER_ROWS;
+        renderInventoryTable();
+      }
+      if (tab === 'rep') {
+        if (isAdminUnlocked) {
+          document.getElementById('adminLockScreen').classList.add('hidden');
+          document.getElementById('adminUnlockedContent').classList.remove('hidden');
+          renderReports();
+        } else {
+          clearPinInput();
+          document.getElementById('adminLockScreen').classList.remove('hidden');
+          document.getElementById('adminUnlockedContent').classList.add('hidden');
+        }
+      }
+    }
+
+    // ==========================================
+    // 5. ESCÁNER DUAL A COLOR (LIGERO Y RÁPIDO)
+    // ==========================================
+    let activeMode = null;
+    let cameraPref = { pos: 'back', inv: 'back' };
+    let streamBack = null;
+    let streamFront = null;
+    let scanLoopTimer = null;
+    let nativeDetector = null;
+    let zxingReader = null;
+    let torchOn = false;
+    let lastScanTime = 0;
+
+    let recognition = null;
+    let isListening = false;
+
+    function initDetectors() {
+      if ('BarcodeDetector' in window && !nativeDetector) {
+        try {
+          nativeDetector = new window.BarcodeDetector({
+            formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code']
+          });
+        } catch (e) { nativeDetector = null; }
+      }
+      if (!zxingReader && window.ZXing) {
+        const hints = new Map();
+        hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+        zxingReader = new ZXing.BrowserMultiFormatReader(hints);
+      }
+    }
+
+    async function setCameraPreference(mode, pref) {
+      cameraPref[mode] = pref;
+      const prefix = mode === 'pos' ? 'lensPos' : 'lensInv';
+      ['Back', 'Front', 'Both'].forEach(type => {
+        const btn = document.getElementById(prefix + type);
+        if (btn) {
+          btn.className = (type.toLowerCase() === pref)
+            ? 'cam-btn-active py-2.5 px-2 rounded-xl font-bold text-xs transition'
+            : 'cam-btn-inactive py-2.5 px-2 rounded-xl font-bold text-xs transition';
+        }
+      });
+
+      if (activeMode === mode) {
+        stopCamera();
+        await toggleScanner(mode);
+      }
+    }
+
+    async function toggleScanner(mode) {
+      if (activeMode === mode) {
+        stopCamera();
+        return;
+      }
+      stopCamera();
+      initDetectors();
+
+      const isPos = mode === 'pos';
+      const pref = cameraPref[mode];
+      const statusEl = document.getElementById(isPos ? 'scanStatusPos' : 'scanStatusInv');
+      const videoBack = document.getElementById(isPos ? 'videoPosBack' : 'videoInvBack');
+      const videoFront = document.getElementById(isPos ? 'videoPosFront' : 'videoInvFront');
+      const boxBack = document.getElementById(isPos ? 'boxPosBack' : 'boxInvBack');
+      const boxFront = document.getElementById(isPos ? 'boxPosFront' : 'boxInvFront');
+      const gridEl = document.getElementById(isPos ? 'visoresGridPos' : 'visoresGridInv');
+
+      try {
+        statusEl.innerText = "Abriendo cámara...";
+        let openedBack = false;
+        let openedFront = false;
+
+        if (pref === 'back' || pref === 'both') {
+          try {
+            streamBack = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: {
+                facingMode: { ideal: "environment" },
+                width: { ideal: 1280 },
+                height: { ideal: 720 },
+                focusMode: { ideal: "continuous" }
+              }
+            });
+            videoBack.srcObject = streamBack;
+            await videoBack.play();
+            openedBack = true;
+          } catch (e) {
+            streamBack = null;
+          }
+        }
+
+        if (pref === 'front' || pref === 'both') {
+          try {
+            let frontConstraint = { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 } };
+            if (navigator.mediaDevices.enumerateDevices) {
+              const devices = await navigator.mediaDevices.enumerateDevices();
+              const videoInputs = devices.filter(d => d.kind === 'videoinput');
+              const frontDev = videoInputs.find(d => /front|user|frontal|selfie/i.test(d.label));
+              if (frontDev && frontDev.deviceId) {
+                frontConstraint = { deviceId: { exact: frontDev.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } };
+              }
+            }
+            streamFront = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: frontConstraint
+            });
+            videoFront.srcObject = streamFront;
+            await videoFront.play();
+            openedFront = true;
+          } catch (e) {
+            streamFront = null;
+          }
+        }
+
+        if (!openedBack && !openedFront) {
+          throw new Error("No se pudo abrir ninguna cámara.");
+        }
+
+        activeMode = mode;
+        torchOn = false;
+
+        if (isPos) {
+          document.getElementById('placeholderPos').classList.add('hidden');
+          document.getElementById('controlsPos').classList.remove('hidden');
+          document.getElementById('btnToggleCamPos').innerText = "Detener";
+        } else {
+          document.getElementById('invScannerWrapper').classList.remove('hidden');
+          document.getElementById('btnToggleCamInv').innerText = "Detener";
+        }
+
+        if (openedBack && openedFront) {
+          gridEl.className = "grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-2xl mx-auto";
+          boxBack.classList.remove('hidden');
+          videoBack.classList.remove('hidden');
+          if (isPos) {
+            document.getElementById('badgePosBack').classList.remove('hidden');
+            document.getElementById('guidePosBack').classList.remove('hidden');
+          }
+          boxFront.classList.remove('hidden');
+        } else if (openedBack) {
+          gridEl.className = "grid grid-cols-1 gap-2 max-w-md mx-auto";
+          boxBack.classList.remove('hidden');
+          videoBack.classList.remove('hidden');
+          if (isPos) {
+            document.getElementById('badgePosBack').classList.remove('hidden');
+            document.getElementById('guidePosBack').classList.remove('hidden');
+          }
+          boxFront.classList.add('hidden');
+        } else if (openedFront) {
+          gridEl.className = "grid grid-cols-1 gap-2 max-w-md mx-auto";
+          boxBack.classList.add('hidden');
+          boxFront.classList.remove('hidden');
+        }
+
+        const mainStream = streamBack || streamFront;
+        const track = mainStream.getVideoTracks()[0];
+        if (track && track.getCapabilities) {
+          const caps = track.getCapabilities();
+          if (caps.focusMode && caps.focusMode.includes('continuous')) {
+            try { await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+          }
+          if (caps.zoom) {
+            const zoomWrap = document.getElementById(isPos ? 'zoomWrapperPos' : 'zoomWrapperInv');
+            const zoomSlider = document.getElementById(isPos ? 'zoomSliderPos' : 'zoomSliderInv');
+            const zoomVal = document.getElementById(isPos ? 'zoomValPos' : 'zoomValInv');
+            
+            zoomSlider.min = caps.zoom.min || 1;
+            zoomSlider.max = Math.min(caps.zoom.max || 3, 4);
+            zoomSlider.step = caps.zoom.step || 0.1;
+            const initialZoom = Math.min(1.5, zoomSlider.max);
+            zoomSlider.value = initialZoom;
+            zoomVal.innerText = initialZoom.toFixed(1) + 'x';
+            zoomWrap.classList.remove('hidden');
+            try { await track.applyConstraints({ advanced: [{ zoom: initialZoom }] }); } catch (e) {}
+          }
+          if (caps.torch && streamBack) {
+            document.getElementById(isPos ? 'btnTorchPos' : 'btnTorchInv').classList.remove('hidden');
+          }
+        }
+
+        statusEl.innerText = "✓ Escáner activo. Apunta el código de barras.";
+        startDualScanLoop(mode);
+
+      } catch (err) {
+        statusEl.innerText = "No se pudo abrir la cámara. Verifica permisos.";
+        stopCamera();
+      }
+    }
+
+    function stopCamera() {
+      if (scanLoopTimer) {
+        clearInterval(scanLoopTimer);
+        scanLoopTimer = null;
+      }
+      if (streamBack) {
+        streamBack.getTracks().forEach(t => t.stop());
+        streamBack = null;
+      }
+      if (streamFront) {
+        streamFront.getTracks().forEach(t => t.stop());
+        streamFront = null;
+      }
+      activeMode = null;
+      torchOn = false;
+
+      document.getElementById('visoresGridPos').className = "grid grid-cols-1 gap-2 max-w-md mx-auto";
+      document.getElementById('boxPosBack').classList.remove('hidden');
+      document.getElementById('videoPosBack').classList.add('hidden');
+      document.getElementById('badgePosBack').classList.add('hidden');
+      document.getElementById('guidePosBack').classList.add('hidden');
+      document.getElementById('boxPosFront').classList.add('hidden');
+      document.getElementById('controlsPos').classList.add('hidden');
+      document.getElementById('zoomWrapperPos').classList.add('hidden');
+      document.getElementById('btnTorchPos').classList.add('hidden');
+      document.getElementById('placeholderPos').classList.remove('hidden');
+      document.getElementById('btnToggleCamPos').innerText = "Activar Cámara";
+
+      document.getElementById('invScannerWrapper').classList.add('hidden');
+      document.getElementById('visoresGridInv').className = "grid grid-cols-1 gap-2 max-w-md mx-auto";
+      document.getElementById('boxInvBack').classList.remove('hidden');
+      document.getElementById('boxInvFront').classList.add('hidden');
+      document.getElementById('zoomWrapperInv').classList.add('hidden');
+      document.getElementById('btnTorchInv').classList.add('hidden');
+      document.getElementById('btnToggleCamInv').innerText = "📷 Escanear Código";
+    }
+
+    async function applyZoom(mode, val) {
+      document.getElementById(mode === 'pos' ? 'zoomValPos' : 'zoomValInv').innerText = parseFloat(val).toFixed(1) + 'x';
+      [streamBack, streamFront].forEach(async (st) => {
+        if (!st) return;
+        const track = st.getVideoTracks()[0];
+        if (track && track.getCapabilities && track.getCapabilities().zoom) {
+          try { await track.applyConstraints({ advanced: [{ zoom: parseFloat(val) }] }); } catch (e) {}
+        }
+      });
+    }
+
+    async function toggleTorch(mode) {
+      if (!streamBack) return;
+      const track = streamBack.getVideoTracks()[0];
+      if (!track) return;
+      try {
+        torchOn = !torchOn;
+        await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+        const btn = document.getElementById(mode === 'pos' ? 'btnTorchPos' : 'btnTorchInv');
+        btn.innerText = torchOn ? "🔦 Apagar" : "🔦 Luz";
+      } catch (e) {}
+    }
+
+    async function scanSingleVideoElement(videoEl) {
+      if (!videoEl || videoEl.readyState < 2 || videoEl.videoWidth === 0) return null;
+
+      if (nativeDetector) {
+        try {
+          const barcodes = await nativeDetector.detect(videoEl);
+          if (barcodes && barcodes.length > 0) return barcodes[0].rawValue;
+        } catch (e) {}
+      }
+
+      if (zxingReader) {
+        try {
+          const canvas = document.getElementById('captureCanvas');
+          canvas.width = videoEl.videoWidth;
+          canvas.height = videoEl.videoHeight;
+          canvas.getContext('2d').drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+          const img = new Image();
+          img.src = canvas.toDataURL('image/jpeg', 0.85);
+          await img.decode();
+          const result = await zxingReader.decodeFromImageElement(img);
+          if (result) return result.getText();
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function startDualScanLoop(mode) {
+      const isPos = mode === 'pos';
+      const videoBack = document.getElementById(isPos ? 'videoPosBack' : 'videoInvBack');
+      const videoFront = document.getElementById(isPos ? 'videoPosFront' : 'videoInvFront');
+
+      scanLoopTimer = setInterval(async () => {
+        if (!activeMode) return;
+
+        if (streamBack) {
+          const codeBack = await scanSingleVideoElement(videoBack);
+          if (codeBack) {
+            handleDetectedCode(codeBack, mode, 'Trasera');
+            return;
+          }
+        }
+
+        if (streamFront) {
+          const codeFront = await scanSingleVideoElement(videoFront);
+          if (codeFront) {
+            handleDetectedCode(codeFront, mode, 'Frontal');
+            return;
+          }
+        }
+      }, 280);
+    }
+
+    async function forceFrameScan(mode) {
+      const isPos = mode === 'pos';
+      const statusEl = document.getElementById(isPos ? 'scanStatusPos' : 'scanStatusInv');
+      const videoBack = document.getElementById(isPos ? 'videoPosBack' : 'videoInvBack');
+      const videoFront = document.getElementById(isPos ? 'videoPosFront' : 'videoInvFront');
+
+      statusEl.innerText = "Enfocando...";
+      [streamBack, streamFront].forEach(async (st) => {
+        if (!st) return;
+        const track = st.getVideoTracks()[0];
+        if (track && track.getCapabilities && track.getCapabilities().focusMode) {
+          try { await track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+        }
+      });
+
+      setTimeout(async () => {
+        if (streamBack) {
+          const codeB = await scanSingleVideoElement(videoBack);
+          if (codeB) {
+            handleDetectedCode(codeB, mode, 'Trasera');
+            return;
+          }
+        }
+        if (streamFront) {
+          const codeF = await scanSingleVideoElement(videoFront);
+          if (codeF) {
+            handleDetectedCode(codeF, mode, 'Frontal');
+            return;
+          }
+        }
+        statusEl.innerText = "No se detectó código. Aleja un poco el producto o ajusta el Zoom.";
+      }, 200);
+    }
+
+    function handleDetectedCode(code, mode, sourceLabel) {
+      if (!code) return;
+      if (mode === 'pos') {
+        const now = Date.now();
+        if (now - lastScanTime > 1200) {
+          lastScanTime = now;
+          playBeep();
+          addToCart(code);
+          document.getElementById('scanStatusPos').innerText = `✓ Leído (${sourceLabel}): ${code}`;
+        }
+      } else if (mode === 'inv') {
+        playBeep();
+        document.getElementById('prodCode').value = code;
+        if (catalog[code]) {
+          document.getElementById('prodName').value = catalog[code].name;
+          document.getElementById('prodPrice').value = catalog[code].price;
+        } else {
+          document.getElementById('prodName').value = '';
+          document.getElementById('prodPrice').value = '';
+        }
+        stopCamera();
+        document.getElementById('prodName').focus();
+      }
+    }
+
+    function playBeep() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1050, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.09);
+      } catch (e) {}
+    }
+
+    // ==========================================
+    // 6. VOZ: BUSCAR EN SQLITE O COBRAR SIN CÓDIGO
+    // ==========================================
+    function normalizeText(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
+    }
+
+    function setupVoiceRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return null;
+
+      const rec = new SpeechRecognition();
+      rec.lang = 'es-MX';
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      rec.onstart = () => {
+        isListening = true;
+        closeVoiceMatches();
+        document.getElementById('btnVoicePos').innerHTML = '<span>⏹ Detener</span>';
+        document.getElementById('btnVoicePos').classList.replace('bg-sky-500', 'bg-sky-700');
+        document.getElementById('voiceIndicator').classList.remove('hidden');
+        document.getElementById('voiceLiveText').innerText = 'Escuchando... Di el producto o precio + producto';
+      };
+
+      rec.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        document.getElementById('voiceLiveText').innerText = `"${transcript}"`;
+
+        if (event.results[event.results.length - 1].isFinal) {
+          processSpokenItem(transcript);
+        }
+      };
+
+      rec.onerror = () => {
+        document.getElementById('voiceLiveText').innerText = 'No se escuchó claro. Intenta de nuevo.';
+        resetVoiceUI();
+      };
+
+      rec.onend = () => {
+        resetVoiceUI();
+      };
+
+      return rec;
+    }
+
+    function resetVoiceUI() {
+      isListening = false;
+      const btn = document.getElementById('btnVoicePos');
+      btn.innerHTML = '<span>🎙️ Dictar</span>';
+      btn.classList.replace('bg-sky-700', 'bg-sky-500');
+      document.getElementById('voiceIndicator').classList.add('hidden');
+    }
+
+    function toggleVoiceInput() {
+      if (!recognition) {
+        recognition = setupVoiceRecognition();
+        if (!recognition) {
+          alert('Este dispositivo no soporta dictado directo. Usa el buscador o los campos manuales.');
+          return;
+        }
+      }
+      if (isListening) recognition.stop();
+      else {
+        try { recognition.start(); } catch (e) { recognition.stop(); }
+      }
+    }
+
+    function closeVoiceMatches() {
+      document.getElementById('voiceMatchesBox').classList.add('hidden');
+      document.getElementById('voiceMatchesList').innerHTML = '';
+    }
+
+    function selectVoiceMatch(code) {
+      playBeep();
+      addToCart(code);
+      const item = catalog[code];
+      document.getElementById('voiceHint').innerText = `✓ Agregado de SQLite: ${item.name} ($${item.price.toFixed(2)})`;
+      closeVoiceMatches();
+    }
+
+    function processSpokenItem(text) {
+      const fillerRegex = /\b(cuanto cuesta|cuanto vale|precio de|precio del|dame|agrega|cobra|cobrar|pon|ponme|un|una|unos|unas|el|la|los|las|de|del|pesos|peso|con|centavos)\b/gi;
+      const cleanedRaw = text.toLowerCase().replace(fillerRegex, ' ').replace(/\s+/g, ' ').trim();
+      const saidPesos = /\b(pesos|peso|centavos|\$)\b/i.test(text);
+
+      if (!saidPesos) {
+        const queryNorm = normalizeText(cleanedRaw || text);
+        if (queryNorm.length >= 2) {
+          const matches = Object.entries(catalog).filter(([code, item]) => {
+            const itemNorm = normalizeText(item.name);
+            return itemNorm.includes(queryNorm) || queryNorm.includes(itemNorm);
+          });
+
+          if (matches.length === 1) {
+            const [code, item] = matches[0];
+            playBeep();
+            addToCart(code);
+            document.getElementById('voiceHint').innerText = `✓ Encontrado: ${item.name} — $${item.price.toFixed(2)} (sumado)`;
+            return;
+          } else if (matches.length > 1) {
+            const exact = matches.find(([, item]) => normalizeText(item.name) === queryNorm);
+            if (exact) {
+              const [code, item] = exact;
+              playBeep();
+              addToCart(code);
+              document.getElementById('voiceHint').innerText = `✓ Encontrado: ${item.name} — $${item.price.toFixed(2)} (sumado)`;
+              return;
+            }
+
+            playBeep();
+            const listEl = document.getElementById('voiceMatchesList');
+            listEl.innerHTML = matches.slice(0, 25).map(([code, item]) => `
+              <button type="button" onclick="selectVoiceMatch('${code}')"
+                class="w-full flex justify-between items-center bg-white active:bg-sky-100 border border-sky-200 p-3 rounded-xl text-left transition">
+                <div>
+                  <span class="font-bold text-sky-950 text-sm block">${item.name}</span>
+                  <span class="text-[11px] text-slate-400">Cód: ${code}</span>
+                </div>
+                <span class="font-black text-sky-800 text-base">$${item.price.toFixed(2)} +</span>
+              </button>
+            `).join('');
+            document.getElementById('voiceMatchesBox').classList.remove('hidden');
+            document.getElementById('voiceHint').innerText = `Se encontraron ${matches.length} productos. Toca el que buscas.`;
+            return;
+          }
+        }
+      }
+
+      const anyNumberMatch = cleanedRaw.match(/(\d+(?:[.,]\d+)?)/);
+      if (anyNumberMatch) {
+        const price = parseFloat(anyNumberMatch[1].replace(',', '.'));
+        let name = cleanedRaw.replace(anyNumberMatch[0], '').replace(/\s+/g, ' ').trim();
+        if (!name) name = 'Producto sin código';
+        name = name.charAt(0).toUpperCase() + name.slice(1);
+
+        playBeep();
+        addCustomToCart(name, price);
+        document.getElementById('voiceHint').innerText = `✓ Agregado sin código: ${name} ($${price.toFixed(2)})`;
+        return;
+      }
+
+      document.getElementById('voiceHint').innerText = `⚠️ "${text}" no está en tu inventario. Di el precio (ej: "20 pesos ${cleanedRaw || 'producto'}").`;
+    }
+
+    function addManualCustomItem(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('customName');
+      const priceInput = document.getElementById('customPrice');
+      const name = nameInput.value.trim() || 'Artículo sin código';
+      const price = parseFloat(priceInput.value);
+
+      if (isNaN(price) || price < 0) return;
+      addCustomToCart(name, price);
+      nameInput.value = '';
+      priceInput.value = '';
+    }
+
+    function addCustomToCart(name, price) {
+      cart.push({
+        id: 'item_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+        code: 'SIN-CODIGO',
+        name: name,
+        price: price
+      });
+      renderCart();
+    }
+
+    // ==========================================
+    // 7. CARRITO DE COBRO Y FINALIZAR VENTA
+    // ==========================================
+    async function addToCart(code) {
+      if (!catalog[code]) {
+        const name = prompt(`Código ${code} no registrado. Nombre del producto:`);
+        if (!name) return;
+        const price = parseFloat(prompt(`Precio para ${name}:`));
+        if (isNaN(price)) return;
+        await dbSaveProduct(code, name, price);
+        renderQuickPosList();
+        renderInventoryTable();
+      }
+      cart.push({
+        id: 'item_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
+        code: code,
+        name: catalog[code].name,
+        price: catalog[code].price
+      });
+      renderCart();
+    }
+
+    function removeFromCart(itemId) {
+      cart = cart.filter(item => item.id !== itemId);
+      renderCart();
+    }
+
+    function clearCart() {
+      cart = [];
+      renderCart();
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cartList');
+      const totalDisplay = document.getElementById('totalDisplay');
+      document.getElementById('cartCount').innerText = cart.length;
+      
+      if (cart.length === 0) {
+        container.innerHTML = '<p class="text-sm text-slate-400 text-center py-10">Escanea o dicta un producto...</p>';
+        totalDisplay.innerText = '$0.00';
+        return;
+      }
+
+      let total = 0;
+      const rows = [];
+
+      cart.forEach(item => {
+        const currentPrice = (item.code !== 'SIN-CODIGO' && catalog[item.code]) ? catalog[item.code].price : item.price;
+        const currentName = (item.code !== 'SIN-CODIGO' && catalog[item.code]) ? catalog[item.code].name : item.name;
+        total += currentPrice;
+
+        rows.push(`
+          <div class="flex justify-between items-center gap-2 bg-sky-50/90 border border-sky-100 p-2.5 sm:p-3 rounded-xl">
+            <div class="min-w-0 flex-1">
+              <p class="font-bold text-sky-950 text-sm sm:text-base truncate">${currentName}</p>
+              <p class="text-xs text-sky-700 font-semibold">$${currentPrice.toFixed(2)} ${item.code === 'SIN-CODIGO' ? '• Sin código' : ''}</p>
+            </div>
+            <button type="button" onclick="removeFromCart('${item.id}')" aria-label="Quitar producto"
+              class="shrink-0 w-12 h-11 flex items-center justify-center rounded-xl bg-sky-200 active:bg-rose-200 text-sky-900 active:text-rose-800 font-black text-base shadow-sm transition">
+              ✕
+            </button>
+          </div>
+        `);
+      });
+
+      container.innerHTML = rows.join('');
+      totalDisplay.innerText = `$${total.toFixed(2)}`;
+    }
+
+    async function checkout() {
+      if (cart.length === 0) return;
+
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const timeStr = now.toTimeString().slice(0, 5);
+
+      const soldItems = cart.map(item => {
+        const price = (item.code !== 'SIN-CODIGO' && catalog[item.code]) ? catalog[item.code].price : item.price;
+        const name = (item.code !== 'SIN-CODIGO' && catalog[item.code]) ? catalog[item.code].name : item.name;
+        return { code: item.code, name, price };
+      });
+
+      const saleTotal = soldItems.reduce((sum, i) => sum + i.price, 0);
+
+      await dbInsertSale({
+        id: Date.now(),
+        date: dateStr,
+        time: timeStr,
+        total: saleTotal,
+        items: soldItems
+      });
+
+      alert(`✓ Cobro guardado en SQLite por $${saleTotal.toFixed(2)}`);
+      clearCart();
+    }
+
+    // ==========================================
+    // 8. INVENTARIO Y BÚSQUEDA RÁPIDA OPTIMIZADA (2,000+ PRODUCTOS)
+    // ==========================================
+    document.getElementById('productForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = document.getElementById('prodCode').value.trim();
+      const name = document.getElementById('prodName').value.trim();
+      const price = parseFloat(document.getElementById('prodPrice').value);
+
+      if (!code || !name || isNaN(price)) return;
+      await dbSaveProduct(code, name, price);
+      renderQuickPosList();
+      renderInventoryTable();
+      renderCart();
+      e.target.reset();
+    });
+
+    async function inlineUpdatePrice(code, newValue) {
+      const parsed = parseFloat(newValue);
+      if (!isNaN(parsed) && parsed >= 0) {
+        await dbSaveProduct(code, catalog[code].name, parsed);
+        renderCart();
+        renderQuickPosList();
+      }
+    }
+
+    async function inlineUpdateName(code, newName) {
+      const trimmed = newName.trim();
+      if (trimmed) {
+        await dbSaveProduct(code, trimmed, catalog[code].price);
+        renderCart();
+        renderQuickPosList();
+      }
+    }
+
+    async function deleteProductFromCatalog(code) {
+      if (confirm(`¿Eliminar "${catalog[code].name}" del inventario?`)) {
+        await dbDeleteProduct(code);
+        renderQuickPosList();
+        renderInventoryTable();
+        renderCart();
+      }
+    }
+
+    function debouncedInvSearch() {
+      clearTimeout(invSearchTimer);
+      invSearchTimer = setTimeout(() => {
+        invRenderLimit = MAX_RENDER_ROWS;
+        renderInventoryTable();
+      }, 150);
+    }
+
+    function loadMoreInventoryRows() {
+      invRenderLimit += MAX_RENDER_ROWS;
+      renderInventoryTable();
+    }
+
+    function renderInventoryTable() {
+      const tbody = document.getElementById('inventoryTableBody');
+      const moreBanner = document.getElementById('invMoreBanner');
+      const filterInfo = document.getElementById('invFilterInfo');
+      const filter = normalizeText(document.getElementById('invSearch')?.value || '');
+      const entries = Object.entries(catalog);
+      
+      document.getElementById('totalProductsCount').innerText = entries.length;
+
+      const filtered = filter
+        ? entries.filter(([code, item]) => normalizeText(code).includes(filter) || normalizeText(item.name).includes(filter))
+        : entries;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400">No se encontraron productos.</td></tr>`;
+        moreBanner.classList.add('hidden');
+        filterInfo.innerText = '0 coincidencias.';
+        return;
+      }
+
+      const visibleSlice = filtered.slice(0, invRenderLimit);
+      filterInfo.innerText = `Mostrando ${visibleSlice.length} de ${filtered.length} productos • Toca precio o nombre para editar.`;
+
+      const rowsHtml = visibleSlice.map(([code, item]) => `
+        <tr class="hover:bg-sky-50/50 transition">
+          <td class="p-2.5 font-mono text-xs text-slate-500">${code}</td>
+          <td class="p-2.5">
+            <input type="text" value="${item.name.replace(/"/g, '&quot;')}" 
+              onchange="inlineUpdateName('${code}', this.value)"
+              class="w-full bg-transparent border-b border-transparent focus:border-sky-400 focus:bg-white px-1 py-1.5 rounded outline-none font-medium text-sky-950">
+          </td>
+          <td class="p-2.5">
+            <div class="flex items-center bg-sky-50 border border-sky-200 rounded-lg px-2 py-1.5 focus-within:border-sky-500 focus-within:bg-white">
+              <span class="text-sky-700 font-bold mr-1">$</span>
+              <input type="number" step="0.01" min="0" value="${item.price.toFixed(2)}" 
+                onchange="inlineUpdatePrice('${code}', this.value)"
+                class="w-full bg-transparent outline-none font-bold text-sky-900">
+            </div>
+          </td>
+          <td class="p-2.5 text-center">
+            <button type="button" onclick="deleteProductFromCatalog('${code}')" class="w-11 h-10 rounded-xl bg-sky-100 active:bg-rose-200 text-sky-700 active:text-rose-800 font-bold">
+              ✕
+            </button>
+          </td>
+        </tr>
+      `);
+
+      tbody.innerHTML = rowsHtml.join('');
+
+      if (filtered.length > visibleSlice.length) {
+        const remaining = filtered.length - visibleSlice.length;
+        moreBanner.classList.remove('hidden');
+        moreBanner.innerHTML = `
+          <button type="button" onclick="loadMoreInventoryRows()" class="btn-pastel px-4 py-2.5 rounded-xl font-bold text-xs">
+            Mostrar 50 más (quedan ${remaining})
+          </button>
+        `;
+      } else {
+        moreBanner.classList.add('hidden');
+      }
+    }
+
+    function debouncedQuickSearch() {
+      clearTimeout(quickSearchTimer);
+      quickSearchTimer = setTimeout(renderQuickPosList, 150);
+    }
+
+    function renderQuickPosList() {
+      const container = document.getElementById('quickPosList');
+      const badge = document.getElementById('quickPosBadge');
+      const filter = normalizeText(document.getElementById('quickSearchPos')?.value || '');
+      const entries = Object.entries(catalog);
+
+      const filtered = filter
+        ? entries.filter(([code, item]) => normalizeText(code).includes(filter) || normalizeText(item.name).includes(filter))
+        : entries;
+
+      const visibleSlice = filtered.slice(0, MAX_RENDER_ROWS);
+      badge.innerText = filtered.length > MAX_RENDER_ROWS
+        ? `Primeros ${MAX_RENDER_ROWS} de ${filtered.length}`
+        : `${filtered.length} art.`;
+
+      if (visibleSlice.length === 0) {
+        container.innerHTML = '<p class="text-xs text-slate-400 py-3 text-center">Sin coincidencias.</p>';
+        return;
+      }
+
+      container.innerHTML = visibleSlice.map(([code, item]) => `
+        <div class="py-2 flex justify-between items-center text-sm">
+          <div class="min-w-0 pr-2">
+            <span class="font-semibold text-sky-950 block truncate">${item.name}</span>
+            <span class="text-xs text-slate-400 block">Cód: ${code}</span>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-bold text-sky-800">$${item.price.toFixed(2)}</span>
+            <button type="button" onclick="addToCart('${code}')" class="px-3.5 py-2 rounded-xl btn-pastel font-bold text-xs">
+              + Agregar
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // 9. CORTE DE CAJA DIARIO Y RÚBRICA MENSUAL
+    // ==========================================
+    function renderReports() {
+      if (!isAdminUnlocked) return;
+
+      const todayStr = new Date().toISOString().slice(0, 10);
+      document.getElementById('todayDateLabel').innerText = `Fecha de corte: ${todayStr}`;
+
+      const todaysSales = salesHistory.filter(s => s.date === todayStr);
+      const totalDay = todaysSales.reduce((acc, s) => acc + s.total, 0);
+      const itemsDay = todaysSales.reduce((acc, s) => acc + s.items.length, 0);
+
+      document.getElementById('dailyTotalSales').innerText = `$${totalDay.toFixed(2)}`;
+      document.getElementById('dailyTicketsCount').innerText = todaysSales.length;
+      document.getElementById('dailyItemsCount').innerText = itemsDay;
+
+      const dailyList = document.getElementById('dailySalesList');
+      if (todaysSales.length === 0) {
+        dailyList.innerHTML = '<p class="p-4 text-center text-xs text-slate-400">Aún no hay ventas registradas el día de hoy.</p>';
+      } else {
+        dailyList.innerHTML = todaysSales.slice().reverse().map(sale => `
+          <div class="p-3 flex justify-between items-center text-sm">
+            <div>
+              <span class="font-bold text-sky-950">Ticket #${sale.id.toString().slice(-4)}</span>
+              <span class="text-xs text-slate-500 ml-2">${sale.time} hrs • ${sale.items.length} art.</span>
+              <p class="text-xs text-slate-400 truncate max-w-xs sm:max-w-md">${sale.items.map(i => i.name).join(', ')}</p>
+            </div>
+            <span class="font-extrabold text-sky-900">$${sale.total.toFixed(2)}</span>
+          </div>
+        `).join('');
+      }
+
+      const monthInput = document.getElementById('monthSelector');
+      if (!monthInput.value) {
+        monthInput.value = todayStr.slice(0, 7);
+      }
+      const selectedMonth = monthInput.value;
+      const monthSales = salesHistory.filter(s => s.date.startsWith(selectedMonth));
+
+      const productStats = {};
+      monthSales.forEach(sale => {
+        sale.items.forEach(item => {
+          const key = item.name.trim();
+          if (!productStats[key]) {
+            productStats[key] = { name: key, qty: 0, revenue: 0 };
+          }
+          productStats[key].qty += 1;
+          productStats[key].revenue += item.price;
+        });
+      });
+
+      const ranked = Object.values(productStats).sort((a, b) => b.qty - a.qty || b.revenue - a.revenue);
+      const tbody = document.getElementById('monthlyTopBody');
+
+      if (ranked.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">No hay ventas registradas en este mes.</td></tr>';
+        return;
+      }
+
+      const maxQty = ranked[0].qty;
+      tbody.innerHTML = ranked.map((prod, idx) => {
+        const pct = Math.round((prod.qty / maxQty) * 100);
+        let badge = 'Estrella';
+        if (idx === 0) badge = '🥇 Top #1';
+        else if (idx === 1) badge = '🥈 Top #2';
+        else if (idx === 2) badge = '🥉 Top #3';
+        else if (pct >= 50) badge = 'Alta rotación';
+        else badge = 'Regular';
+
+        return `
+          <tr class="hover:bg-sky-50/50">
+            <td class="p-2.5 text-center font-bold text-sky-900">${idx + 1}</td>
+            <td class="p-2.5 font-semibold text-sky-950">${prod.name}</td>
+            <td class="p-2.5 text-center font-bold text-sky-800">${prod.qty}</td>
+            <td class="p-2.5 text-right font-extrabold text-sky-950">$${prod.revenue.toFixed(2)}</td>
+            <td class="p-2.5">
+              <div class="flex items-center gap-1.5">
+                <div class="w-full bg-sky-100 rounded-full h-2 overflow-hidden">
+                  <div class="bg-sky-500 h-2 rounded-full" style="width: ${pct}%"></div>
+                </div>
+                <span class="text-[11px] font-bold text-sky-700 whitespace-nowrap">${badge}</span>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportDailyCut() {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todaysSales = salesHistory.filter(s => s.date === todayStr);
+      const totalDay = todaysSales.reduce((acc, s) => acc + s.total, 0);
+
+      let reportText = `TIENDA ANI - CORTE DE CAJA (${todayStr})\n`;
+      reportText += `====================================\n`;
+      reportText += `Total de Clientes: ${todaysSales.length}\n`;
+      reportText += `TOTAL VENDIDO EN EL DÍA: $${totalDay.toFixed(2)}\n`;
+      reportText += `====================================\n\nDETALLE DE VENTAS:\n`;
+
+      todaysSales.forEach(s => {
+        reportText += `[${s.time}] Ticket #${s.id.toString().slice(-4)} - $${s.total.toFixed(2)}\n`;
+        s.items.forEach(i => {
+          reportText += `   - ${i.name}: $${i.price.toFixed(2)}\n`;
+        });
+      });
+
+      const blob = new Blob([reportText], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `corte_tienda_ani_${todayStr}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ==========================================
+    // 10. RESPALDO COMPLETO
+    // ==========================================
+    function exportBackup() {
+      const backupData = { catalog, salesHistory, adminPin, sellerPin };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const fecha = new Date().toISOString().slice(0, 10);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo_tienda_ani_${fecha}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          let nextCat = catalog;
+          let nextSales = salesHistory;
+          let nextAdmin = adminPin;
+          let nextSeller = sellerPin;
+
+          if (data.catalog) {
+            nextCat = { ...catalog, ...data.catalog };
+            if (Array.isArray(data.salesHistory)) nextSales = data.salesHistory;
+            if (data.adminPin && /^\d{4}$/.test(data.adminPin)) nextAdmin = data.adminPin;
+            if (data.sellerPin && /^\d{4}$/.test(data.sellerPin)) nextSeller = data.sellerPin;
+          } else if (typeof data === 'object') {
+            nextCat = { ...catalog, ...data };
+          }
+
+          await dbSyncFullBackup(nextCat, nextSales, nextAdmin, nextSeller);
+          renderQuickPosList();
+          renderInventoryTable();
+          renderCart();
+          if (isAdminUnlocked) renderReports();
+          alert('✓ Respaldo importado y guardado en SQLite correctamente.');
+        } catch (err) {
+          alert('Error al leer el archivo de respaldo.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // Arrancar base de datos SQLite al cargar la página
+    document.addEventListener('DOMContentLoaded', () => {
+      initDatabase();
+    });
+  </script>
+</body>
+</html>

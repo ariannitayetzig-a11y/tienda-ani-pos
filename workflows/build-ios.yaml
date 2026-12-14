@@ -1,0 +1,54 @@
+name: Compilar Tienda Ani iOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Descargar código del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias y agregar iOS
+        run: |
+          npm install
+          npm install @capacitor/ios
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Agregar permisos de cámara y micrófono en Info.plist
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Acceso a cámara para escanear códigos de barras'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Acceso a micrófono para dictado de cobros'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'Reconocimiento de voz para buscar productos'" "$PLIST"
+
+      - name: Compilar aplicación sin firma (.app)
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Empaquetar archivo .ipa
+        run: |
+          mkdir -p Payload
+          cp -r ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r TiendaAni-iOS.ipa Payload
+
+      - name: Subir archivo TiendaAni-iOS.ipa para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: TiendaAni-iOS-IPA
+          path: TiendaAni-iOS.ipa
